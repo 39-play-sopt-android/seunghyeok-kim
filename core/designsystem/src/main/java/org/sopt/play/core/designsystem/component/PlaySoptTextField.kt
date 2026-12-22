@@ -22,9 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -62,7 +64,8 @@ fun PlaySoptTextField(
     imeAction: ImeAction? = null,
     type: String? = null,
     maxLine: Int = 1,
-    onSearchable: (() -> Unit)? = null
+    onSearchable: (() -> Unit)? = null,
+    maxLength: Int? = null
 ) {
     val isNotEmpty = state.text.isNotEmpty()
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -73,8 +76,8 @@ fun PlaySoptTextField(
 
     val currentStatus: TextFieldStatus = when {
         status is TextFieldStatus.Error -> status
-        status != null -> status
         isFocused -> TextFieldStatus.Focused
+        status != null -> status
         isNotEmpty -> TextFieldStatus.Valid
         else -> TextFieldStatus.Default
     }
@@ -108,6 +111,11 @@ fun PlaySoptTextField(
         BasicTextField(
             modifier = Modifier.fillMaxWidth(),
             state = state,
+            inputTransformation = maxLength?.let { limit ->
+                InputTransformation {
+                    if (length > limit) revertAllChanges()
+                }
+            },
             lineLimits = if (maxLine == 1) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = maxLine),
             textStyle = PlaySoptTheme.typography.m18,
             interactionSource = interactionSource,
@@ -122,6 +130,10 @@ fun PlaySoptTextField(
                     } else {
                         focusManager.moveFocus(FocusDirection.Down)
                     }
+                } else if (effectiveImeAction == ImeAction.Search && onSearchable != null) {
+                    onSearchable()
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
                 } else if (effectiveImeAction == ImeAction.Done) {
                     focusManager.clearFocus()
                     keyboardController?.hide()
@@ -153,23 +165,23 @@ fun PlaySoptTextField(
                         contentAlignment = if (maxLine > 1) Alignment.TopStart else Alignment.CenterStart
                     ) {
                         if (!isNotEmpty) {
-                            hint?.let { h ->
-                                Text(
-                                    text = h,
-                                    style = PlaySoptTheme.typography.m18,
-                                    color = PlaySoptTheme.color.gray2
-                                )
-                            }
+                            Text(
+                                text = hint,
+                                style = PlaySoptTheme.typography.m18,
+                                color = PlaySoptTheme.color.gray2
+                            )
                         }
                         innerTextField()
                     }
                     onSearchable?.let {
-                        Icon(
-                            modifier = Modifier.size(24.dp),
-                            painter = painterResource(id = R.drawable.ic_search),
-                            contentDescription = "search",
-                            tint = PlaySoptTheme.color.gray3
-                        )
+                        IconButton(onClick = it) {
+                            Icon(
+                                modifier = Modifier.size(24.dp),
+                                painter = painterResource(id = R.drawable.ic_search),
+                                contentDescription = "검색",
+                                tint = PlaySoptTheme.color.gray3
+                            )
+                        }
                     }
                 }
             }

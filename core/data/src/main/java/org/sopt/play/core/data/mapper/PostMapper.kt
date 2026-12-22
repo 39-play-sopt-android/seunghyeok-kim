@@ -6,22 +6,12 @@ import org.sopt.play.core.network.model.PostDetailResponseDto
 import org.sopt.play.core.network.model.PostSummaryResponseDto
 import org.sopt.play.core.network.model.UpdatePostRequestDto
 import java.time.LocalDateTime
-import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 
 fun formatToDotDate(rawDate: String?): String {
     if (rawDate.isNullOrBlank()) return ""
-    return runCatching {
-        val parsed = runCatching { OffsetDateTime.parse(rawDate).toLocalDateTime() }
-            .getOrElse { runCatching { LocalDateTime.parse(rawDate) }.getOrElse { null } }
-
-        if (parsed != null) {
-            parsed.format(DateTimeFormatter.ofPattern("yyyy.MM.dd"))
-        } else {
-            val parts = rawDate.take(10).split("-", "/")
-            if (parts.size == 3) "${parts[0]}.${parts[1]}.${parts[2]}" else rawDate
-        }
-    }.getOrDefault(rawDate)
+    return runCatching { LocalDateTime.parse(rawDate).format(DateTimeFormatter.ofPattern("yyyy.MM.dd")) }
+        .getOrDefault(rawDate)
 }
 
 fun PostSummaryResponseDto.toModel(): Post {

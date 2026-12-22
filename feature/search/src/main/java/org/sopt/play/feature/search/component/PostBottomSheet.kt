@@ -14,15 +14,19 @@ import org.sopt.play.core.designsystem.component.PlaySoptButton
 import org.sopt.play.core.designsystem.component.PlaySoptTextField
 import org.sopt.play.core.designsystem.component.TextFieldStatus
 import org.sopt.play.core.designsystem.theme.PlaySoptPreviewTheme
+import org.sopt.play.core.domain.model.Post
 
 @Composable
 fun PostBottomSheet(
     onDismiss: () -> Unit,
     onSubmit: (String, String) -> Unit = { _, _ -> },
+    editingPost: Post? = null,
     modifier: Modifier = Modifier,
 ) {
-    val titleState = rememberTextFieldState()
-    val contentState = rememberTextFieldState()
+    val initialTitle = editingPost?.title.orEmpty()
+    val initialContent = editingPost?.content.orEmpty()
+    val titleState = rememberTextFieldState(initialText = initialTitle)
+    val contentState = rememberTextFieldState(initialText = initialContent)
 
     PlaySoptBottomSheet(
         onDismiss = onDismiss,
@@ -31,6 +35,8 @@ fun PostBottomSheet(
         PostBottomSheetContent(
             titleState = titleState,
             contentState = contentState,
+            initialTitle = initialTitle,
+            initialContent = initialContent,
             onDismiss = onDismiss,
             onSubmit = onSubmit
         )
@@ -43,6 +49,8 @@ fun PostBottomSheetContent(
     contentState: TextFieldState,
     onDismiss: () -> Unit,
     onSubmit: (String, String) -> Unit,
+    initialTitle: String = "",
+    initialContent: String = "",
     modifier: Modifier = Modifier,
 ) {
     val titleStatus: TextFieldStatus = when {
@@ -57,14 +65,17 @@ fun PostBottomSheetContent(
         else -> TextFieldStatus.Valid
     }
 
-    val isSubmitEnabled = titleStatus is TextFieldStatus.Valid && contentStatus is TextFieldStatus.Valid
+    val hasChanges = titleState.text.toString() != initialTitle ||
+        contentState.text.toString() != initialContent
+    val isSubmitEnabled = titleStatus is TextFieldStatus.Valid &&
+        contentStatus is TextFieldStatus.Valid && hasChanges
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Column(
-            modifier = modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             PlaySoptTextField(
@@ -72,6 +83,7 @@ fun PostBottomSheetContent(
                 state = titleState,
                 hint = "제목을 입력하세요.",
                 status = titleStatus,
+                maxLength = 20,
                 errorMessage = "제목은 최대 20자까지 가능합니다."
             )
 
@@ -80,6 +92,7 @@ fun PostBottomSheetContent(
                 state = contentState,
                 hint = "본문을 입력하세요.",
                 status = contentStatus,
+                maxLength = 1000,
                 errorMessage = "본문은 최대 1000자까지 가능합니다.",
                 maxLine = 3 //너무 길어지면 바텀 시트 영역이 커질까봐 추가
             )
@@ -91,7 +104,6 @@ fun PostBottomSheetContent(
             onClick = {
                 if (isSubmitEnabled) {
                     onSubmit(titleState.text.toString(), contentState.text.toString())
-                    onDismiss()
                 }
             }
         )

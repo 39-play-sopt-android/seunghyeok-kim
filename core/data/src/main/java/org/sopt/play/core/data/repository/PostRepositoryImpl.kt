@@ -2,6 +2,7 @@ package org.sopt.play.core.data.repository
 
 import kotlinx.coroutines.flow.first
 import org.sopt.play.core.data.mapper.toModel
+import org.sopt.play.core.data.util.suspendRunCatching
 import org.sopt.play.core.datastore.UserLocalDataSource
 import org.sopt.play.core.domain.model.Post
 import org.sopt.play.core.domain.repository.PostRepository
@@ -14,30 +15,34 @@ class PostRepositoryImpl(
     private val userLocalDataSource: UserLocalDataSource
 ) : PostRepository {
     override suspend fun getPosts(keyword: String?, page: Int, size: Int): Result<List<Post>> {
-        return runCatching {
+        return suspendRunCatching {
             val response = postService.getPosts(keyword = keyword, size = size)
+            check(response.isSuccess) { response.message }
             response.data?.posts?.map { it.toModel() } ?: emptyList()
         }
     }
 
     override suspend fun createPost(title: String, content: String): Result<Unit> {
-        return runCatching {
+        return suspendRunCatching {
             val authorName = userLocalDataSource.currentUserNameFlow.first()
-            postService.createPost(CreatePostRequestDto(title = title, content = content, author = authorName))
+            val response = postService.createPost(CreatePostRequestDto(title = title, content = content, author = authorName))
+            check(response.isSuccess) { response.message }
             Unit
         }
     }
 
     override suspend fun updatePost(postId: Long, title: String, content: String): Result<Unit> {
-        return runCatching {
-            postService.updatePost(postId, UpdatePostRequestDto(title = title, content = content))
+        return suspendRunCatching {
+            val response = postService.updatePost(postId, UpdatePostRequestDto(title = title, content = content))
+            check(response.isSuccess) { response.message }
             Unit
         }
     }
 
     override suspend fun deletePost(postId: Long): Result<Unit> {
-        return runCatching {
-            postService.deletePost(postId)
+        return suspendRunCatching {
+            val response = postService.deletePost(postId)
+            check(response.isSuccess) { response.message }
             Unit
         }
     }

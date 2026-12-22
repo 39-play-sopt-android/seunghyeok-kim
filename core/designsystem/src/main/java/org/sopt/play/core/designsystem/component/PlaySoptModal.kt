@@ -2,8 +2,8 @@ package org.sopt.play.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -19,23 +19,25 @@ import org.sopt.play.core.designsystem.theme.PlaySoptTheme
 fun PlaySoptModal(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    properties: DialogProperties = DialogProperties(),
+    properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
     content: @Composable () -> Unit
 ) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = properties
     ) {
-        Box(
-            modifier = modifier
-                .width(288.dp)
-                .wrapContentHeight()
-                .clip(RoundedCornerShape(12.dp))
-                .background(PlaySoptTheme.color.white)
-                .padding(20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            content()
+        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 36.dp)) {
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(PlaySoptTheme.color.white)
+                    .padding(20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                content()
+            }
         }
     }
 }
