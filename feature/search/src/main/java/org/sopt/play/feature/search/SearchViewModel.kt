@@ -2,12 +2,17 @@ package org.sopt.play.feature.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.coroutines.coroutineContext
 import org.sopt.play.core.domain.model.Post
 import org.sopt.play.core.domain.usecase.CreatePostUseCase
 import org.sopt.play.core.domain.usecase.DeletePostUseCase
@@ -19,6 +24,7 @@ sealed interface SearchUiState {
     data class Success(
         val posts: List<Post> = emptyList(),
         val keyword: String = "",
+        val isLoading: Boolean = false,
         val isBottomSheetOpen: Boolean = false,
         val editingPost: Post? = null,
         val deletingPostId: Long? = null
@@ -28,6 +34,7 @@ sealed interface SearchUiState {
 
 sealed interface SearchIntent {
     data class SearchKeyword(val keyword: String) : SearchIntent
+    data class SubmitSearch(val keyword: String) : SearchIntent
     data class CreatePost(val title: String, val content: String) : SearchIntent
     data class UpdatePost(val postId: Long, val title: String, val content: String) : SearchIntent
     data class DeletePost(val postId: Long) : SearchIntent
@@ -53,8 +60,9 @@ class SearchViewModel(
     )
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
 
-    private val _event = MutableSharedFlow<SearchEvent>()
-    val event = _event.asSharedFlow()
+    private val _event = Channel<SearchEvent>(Channel.BUFFERED)
+    val event = _event.receiveAsFlow()
+    private var fetchJob: Job? = null
 
     init {
         fetchPosts()
@@ -62,7 +70,13 @@ class SearchViewModel(
 
     fun onIntent(intent: SearchIntent) {
         when (intent) {
-            is SearchIntent.SearchKeyword -> fetchPosts(keyword = intent.keyword)
+            is SearchIntent.SearchKeyword -> {
+                val current = _uiState.value as? SearchUiState.Success ?: return
+                if (current.keyword != intent.keyword) {
+                    fetchPosts(keyword = intent.keyword, delayMillis = if (intent.keyword.isBlank()) 0L else 300L)
+                }
+            }
+            is SearchIntent.SubmitSearch -> fetchPosts(keyword = intent.keyword)
             is SearchIntent.CreatePost -> createPost(intent.title, intent.content)
             is SearchIntent.UpdatePost -> updatePost(intent.postId, intent.title, intent.content)
             is SearchIntent.DeletePost -> deletePost(intent.postId)
@@ -73,16 +87,29 @@ class SearchViewModel(
         }
     }
 
-    private fun fetchPosts(keyword: String? = null) {
+    private fun fetchPosts(keyword: String? = null, delayMillis: Long = 0L) {
         val effectiveKeyword = if (keyword.isNullOrBlank()) null else keyword
-        viewModelScope.launch {
-            getPostsUseCase(keyword = effectiveKeyword)
+        fetchJob?.cancel()
+        val current = _uiState.value as? SearchUiState.Success ?: SearchUiState.Success()
+        _uiState.value = current.copy(
+            keyword = keyword.orEmpty(),
+            posts = if (current.keyword == keyword.orEmpty()) current.posts else emptyList(),
+            isLoading = true
+        )
+        fetchJob = viewModelScope.launch {
+            if (delayMillis > 0) delay(delayMillis)
+            val result = getPostsUseCase(keyword = effectiveKeyword)
+            coroutineContext.ensureActive()
+            result.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+            val latest = _uiState.value as? SearchUiState.Success ?: return@launch
+            _uiState.value = latest.copy(isLoading = false)
+            result
                 .onSuccess { postList ->
-                    val current = _uiState.value as? SearchUiState.Success ?: SearchUiState.Success()
-                    _uiState.value = current.copy(posts = postList, keyword = keyword ?: "")
+                    val state = _uiState.value as? SearchUiState.Success ?: return@onSuccess
+                    _uiState.value = state.copy(posts = postList)
                 }
                 .onFailure { error ->
-                    _event.emit(SearchEvent.ShowToast(error.message ?: "게시글을 불러오는데 실패했습니다."))
+                    _event.trySend(SearchEvent.ShowToast(error.message ?: "게시글을 불러오는데 실패했습니다."))
                 }
         }
     }
@@ -91,26 +118,28 @@ class SearchViewModel(
         viewModelScope.launch {
             createPostUseCase(title, content)
                 .onSuccess {
-                    _event.emit(SearchEvent.ShowToast("게시글이 작성되었습니다."))
+                    _event.trySend(SearchEvent.ShowToast("게시글이 작성되었습니다."))
                     closeBottomSheet()
-                    fetchPosts()
+                    refreshPosts()
                 }
                 .onFailure { error ->
-                    _event.emit(SearchEvent.ShowToast(error.message ?: "작성에 실패했습니다."))
+                    if (error is CancellationException) throw error
+                    _event.trySend(SearchEvent.ShowToast(error.message ?: "작성에 실패했습니다."))
                 }
         }
     }
 
     private fun updatePost(postId: Long, title: String, content: String) {
+        closeBottomSheet()
         viewModelScope.launch {
             updatePostUseCase(postId, title, content)
                 .onSuccess {
-                    _event.emit(SearchEvent.ShowToast("게시글이 수정되었습니다."))
-                    closeBottomSheet()
-                    fetchPosts()
+                    _event.trySend(SearchEvent.ShowToast("게시글이 수정되었습니다."))
+                    refreshPosts()
                 }
                 .onFailure { error ->
-                    _event.emit(SearchEvent.ShowToast(error.message ?: "수정에 실패했습니다."))
+                    if (error is CancellationException) throw error
+                    _event.trySend(SearchEvent.ShowToast(error.message ?: "수정에 실패했습니다."))
                 }
         }
     }
@@ -119,14 +148,20 @@ class SearchViewModel(
         viewModelScope.launch {
             deletePostUseCase(postId)
                 .onSuccess {
-                    _event.emit(SearchEvent.ShowToast("게시글이 삭제되었습니다."))
+                    _event.trySend(SearchEvent.ShowToast("게시글이 삭제되었습니다."))
                     closeDeleteModal()
-                    fetchPosts()
+                    refreshPosts()
                 }
                 .onFailure { error ->
-                    _event.emit(SearchEvent.ShowToast(error.message ?: "삭제에 실패했습니다."))
+                    if (error is CancellationException) throw error
+                    _event.trySend(SearchEvent.ShowToast(error.message ?: "삭제에 실패했습니다."))
                 }
         }
+    }
+
+    private fun refreshPosts() {
+        val keyword = (_uiState.value as? SearchUiState.Success)?.keyword
+        fetchPosts(keyword)
     }
 
     private fun openBottomSheet(editingPost: Post? = null) {

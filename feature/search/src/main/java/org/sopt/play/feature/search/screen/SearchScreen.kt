@@ -11,11 +11,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.sopt.play.core.designsystem.component.PlaySoptTextField
@@ -36,16 +41,21 @@ fun SearchScreen(
     onIntent: (SearchIntent) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val searchState = rememberTextFieldState()
-
+    val successState = uiState as? SearchUiState.Success ?: SearchUiState.Success()
+    val searchState = rememberTextFieldState(initialText = successState.keyword)
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(searchState) {
         snapshotFlow { searchState.text.toString() }
             .collect { keyword ->
                 onIntent(SearchIntent.SearchKeyword(keyword))
             }
     }
-
-    val successState = uiState as? SearchUiState.Success ?: SearchUiState.Success()
+    val search: () -> Unit = {
+        onIntent(SearchIntent.SubmitSearch(searchState.text.toString()))
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
 
     Box(
         modifier = modifier
@@ -65,12 +75,31 @@ fun SearchScreen(
                     title = "",
                     state = searchState,
                     hint = "검색어를 입력하세요",
-                    onSearchable = {}
+                    imeAction = ImeAction.Search,
+                    onSearchable = search
                 )
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+            if (successState.isLoading && successState.posts.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else if (successState.posts.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (successState.keyword.isBlank()) "게시글이 없습니다." else "검색 결과가 없습니다.",
+                        style = PlaySoptTheme.typography.m16,
+                        color = PlaySoptTheme.color.gray3
+                    )
+                }
+            } else LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -80,6 +109,7 @@ fun SearchScreen(
                 ) { post ->
                     PostCard(
                         post = post,
+                        onClick = { onIntent(SearchIntent.OpenBottomSheet(post)) },
                         onLongClick = {
                             onIntent(SearchIntent.OpenDeleteModal(post.id))
                         }
@@ -99,6 +129,7 @@ fun SearchScreen(
 
         if (successState.isBottomSheetOpen) {
             PostBottomSheet(
+                editingPost = successState.editingPost,
                 onDismiss = { onIntent(SearchIntent.CloseBottomSheet) },
                 onSubmit = { title, content ->
                     if (successState.editingPost != null) {
