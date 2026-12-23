@@ -1,5 +1,6 @@
 package org.sopt.play.core.ui.ext
 
+import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,18 +57,6 @@ fun Modifier.playSoptDefault(
 }
 
 @Composable
-fun Modifier.nullIndication(
-    enabled: Boolean = true,
-    onClick: () -> Unit
-): Modifier = this.clickable(
-    interactionSource = remember { MutableInteractionSource() },
-    indication = null,
-    enabled = enabled
-) {
-    onClick()
-}
-
-@Composable
 fun Modifier.singleClickable(
     enabled: Boolean = true,
     delayMillis: Long = 600L,
@@ -79,7 +68,7 @@ fun Modifier.singleClickable(
         indication = null,
         enabled = enabled
     ) {
-        val currentTime = System.currentTimeMillis()
+        val currentTime = SystemClock.elapsedRealtime()
         if (currentTime - lastClickTime >= delayMillis) {
             lastClickTime = currentTime
             onClick()
@@ -102,7 +91,7 @@ fun Modifier.singleCombinedClickable(
         enabled = enabled,
         onLongClick = onLongClick,
         onClick = {
-            val currentTime = System.currentTimeMillis()
+            val currentTime = SystemClock.elapsedRealtime()
             if (currentTime - lastClickTime >= delayMillis) {
                 lastClickTime = currentTime
                 onClick()

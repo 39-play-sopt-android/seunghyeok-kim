@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import org.sopt.play.core.designsystem.component.PlaySoptButton
 import org.sopt.play.core.designsystem.theme.PlaySoptTheme
 import org.sopt.play.core.ui.ext.isValidEmail
-import org.sopt.play.core.ui.ext.nullIndication
+import org.sopt.play.core.ui.ext.singleClickable
 import org.sopt.play.core.ui.ext.playSoptDefault
 import org.sopt.play.core.designsystem.component.PlaySoptTextField
 import org.sopt.play.core.designsystem.component.TextFieldStatus
@@ -102,7 +102,7 @@ fun LoginScreen(
                     "회원가입",
                     style = PlaySoptTheme.typography.m14,
                     color = PlaySoptTheme.color.gray6,
-                    modifier = Modifier.nullIndication(onClick = navToSignUp)
+                    modifier = Modifier.singleClickable(onClick = navToSignUp)
                 )
             }
         }

@@ -17,7 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.sopt.play.core.designsystem.theme.PlaySoptPreviewTheme
 import org.sopt.play.core.designsystem.theme.PlaySoptTheme
-import org.sopt.play.core.ui.ext.nullIndication
+import org.sopt.play.core.ui.ext.singleClickable
 
 sealed class ButtonStatus {
     data object EnabledBlack : ButtonStatus()
@@ -52,7 +52,7 @@ fun PlaySoptButton(
         modifier = modifier
             .clip(RoundedCornerShape(100.dp))
             .background(color = backgroundColor)
-            .nullIndication(
+            .singleClickable(
                 enabled = isClickable,
                 onClick = onClick
             )

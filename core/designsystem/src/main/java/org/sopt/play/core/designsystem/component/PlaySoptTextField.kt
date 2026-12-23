@@ -26,7 +26,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.sopt.play.core.designsystem.R
 import org.sopt.play.core.designsystem.theme.PlaySoptTheme
+import org.sopt.play.core.ui.ext.singleClickable
 
 sealed class TextFieldStatus {
     data object Default : TextFieldStatus()
@@ -174,7 +174,10 @@ fun PlaySoptTextField(
                         innerTextField()
                     }
                     onSearchable?.let {
-                        IconButton(onClick = it) {
+                        Box(
+                            modifier = Modifier.size(48.dp).singleClickable(onClick = it),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 modifier = Modifier.size(24.dp),
                                 painter = painterResource(id = R.drawable.ic_search),

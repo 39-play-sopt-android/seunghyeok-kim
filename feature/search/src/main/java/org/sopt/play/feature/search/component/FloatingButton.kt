@@ -16,7 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.sopt.play.core.designsystem.theme.PlaySoptPreviewTheme
 import org.sopt.play.core.designsystem.theme.PlaySoptTheme
-import org.sopt.play.core.ui.ext.nullIndication
+import org.sopt.play.core.ui.ext.singleClickable
 import org.sopt.play.feature.search.R
 
 @Composable
@@ -35,7 +35,7 @@ fun FloatingButton(
             .size(60.dp)
             .clip(CircleShape)
             .background(color = PlaySoptTheme.color.red)
-            .nullIndication(onClick = onClick),
+            .singleClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
