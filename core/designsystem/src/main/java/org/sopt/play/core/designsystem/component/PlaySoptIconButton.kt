@@ -2,14 +2,16 @@ package org.sopt.play.core.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.sopt.play.core.ui.ext.singleClickable
 
 @Composable
 fun PlaySoptIconButton(
@@ -22,9 +24,9 @@ fun PlaySoptIconButton(
     contentDescription: String? = null,
 ) {
 
-    IconButton(
-        modifier = modifier.size(buttonSize),
-        onClick = onClick,
+    Box(
+        modifier = modifier.size(buttonSize).singleClickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
         Icon(
             painter = painterResource(id = iconId),

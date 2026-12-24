@@ -16,7 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.sopt.play.core.ui.ext.nullIndication
+import org.sopt.play.core.ui.ext.singleClickable
 import org.sopt.play.core.designsystem.theme.PlaySoptPreviewTheme
 import org.sopt.play.core.designsystem.theme.PlaySoptTheme
 
@@ -29,7 +29,7 @@ fun TabMenu(
 ) {
     Column(
         modifier = modifier
-            .nullIndication(onClick = onClick)
+            .singleClickable(onClick = onClick)
             .padding(horizontal = 16.dp)
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),

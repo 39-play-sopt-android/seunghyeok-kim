@@ -18,7 +18,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.sopt.play.core.navigation.MainTab
 import org.sopt.play.core.ui.ext.customInsets
-import org.sopt.play.core.ui.ext.nullIndication
+import org.sopt.play.core.ui.ext.singleClickable
 import org.sopt.play.core.designsystem.theme.PlaySoptPreviewTheme
 import org.sopt.play.core.designsystem.theme.PlaySoptTheme
 
@@ -59,7 +59,7 @@ private fun PlaySoptNavigationItem(
 ) {
     Column(
         modifier = modifier
-            .nullIndication(onClick = onClick)
+            .singleClickable(onClick = onClick)
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),

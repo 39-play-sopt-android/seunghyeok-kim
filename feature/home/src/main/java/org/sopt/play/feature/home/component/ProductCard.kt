@@ -21,7 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow.Companion.Ellipsis
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.sopt.play.core.designsystem.R
-import org.sopt.play.core.ui.ext.nullIndication
+import org.sopt.play.core.ui.ext.singleClickable
 import org.sopt.play.core.designsystem.theme.PlaySoptPreviewTheme
 import org.sopt.play.core.designsystem.theme.PlaySoptTheme
 import org.sopt.play.feature.home.model.Product
@@ -38,7 +38,7 @@ fun ProductCard(
     onItemClick: () -> Unit
 ) {
     Column(
-        modifier = modifier.nullIndication(onClick = onItemClick)
+        modifier = modifier.singleClickable(onClick = onItemClick)
     ) {
         Box(
             modifier = Modifier
@@ -101,7 +101,7 @@ fun PlaySoptLikeButton(
     Box(
         modifier = modifier
             .padding(all = 8.dp)
-            .nullIndication(onClick = onClick),
+            .singleClickable(onClick = onClick),
     ) {
         Icon(
             painter = painterResource(

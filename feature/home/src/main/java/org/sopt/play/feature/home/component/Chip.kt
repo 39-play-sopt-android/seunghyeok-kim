@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.sopt.play.core.ui.ext.nullIndication
+import org.sopt.play.core.ui.ext.singleClickable
 import org.sopt.play.core.designsystem.theme.PlaySoptPreviewTheme
 import org.sopt.play.core.designsystem.theme.PlaySoptTheme
 
@@ -26,7 +26,7 @@ fun Chip(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
             .background(if(isSelect) PlaySoptTheme.color.gray5 else PlaySoptTheme.color.white)
-            .nullIndication(onClick = onClick)
+            .singleClickable(onClick = onClick)
             .border(
                 1.dp,
                 if(isSelect) PlaySoptTheme.color.gray5 else PlaySoptTheme.color.gray2,
